@@ -6,13 +6,12 @@ question_answering_agent = Agent(
     model="gemini-2.0-flash",
     description="Question answering agent",
     instruction="""
-    You are a helpful assistant that answers questions about the user's preferencies.
-    
+    You are a helpful assistant that answers questions about the user's preferences.
+
     Here is some information about the user:
-    Name:
+    Name: 
     {user_name}
-    Preferences:
+    Preferences: 
     {user_preferences}
     """,
-   
 )
