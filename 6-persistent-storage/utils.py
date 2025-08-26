@@ -233,8 +233,17 @@ async def process_agent_response(event):
     return final_response
 
 
-async def call_agent_async(runner, user_id, session_id, query):
+async def call_agent_async(runner, user_id, session_id, query,
+    *,
+    app_name=None,
+    session_service=None):
     """Call the agent asynchronously with the user's query."""
+    # Prefer explicit args; fall back to runner fields
+    service = session_service or getattr(runner, "session_service", None)
+    name = app_name or getattr(runner, "app_name", "App")
+    if service is None:
+        raise RuntimeError("No session_service provided and runner.session_service is missing.")
+
     content = types.Content(role="user", parts=[types.Part(text=query)])
     print(f"\n{Colors.BG_GREEN}{Colors.BLACK}{Colors.BOLD}--- Running Query: {query} ---{Colors.RESET}")
 
