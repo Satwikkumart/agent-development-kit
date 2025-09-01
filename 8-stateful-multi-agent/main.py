@@ -19,7 +19,7 @@ session_service = InMemorySessionService()
 # ===== PART 2: Define Initial State =====
 # This will be used when creating a new session
 initial_state = {
-    "user_name": "Brandon Hancock",
+    "user_name": "Wik",
     "purchased_courses": [],
     "interaction_history": [],
 }
@@ -28,11 +28,11 @@ initial_state = {
 async def main_async():
     # Setup constants
     APP_NAME = "Customer Support"
-    USER_ID = "aiwithbrandon"
+    USER_ID = "aiwithwik"
 
     # ===== PART 3: Session Creation =====
     # Create a new session with initial state
-    new_session = session_service.create_session(
+    new_session = await session_service.create_session(
         app_name=APP_NAME,
         user_id=USER_ID,
         state=initial_state,
@@ -52,31 +52,60 @@ async def main_async():
     print("\nWelcome to Customer Service Chat!")
     print("Type 'exit' or 'quit' to end the conversation.\n")
 
-    while True:
-        # Get user input
-        user_input = input("You: ")
+    # while True:
+    #     # Get user input
+    #     user_input = input("You: ")
 
-        # Check if user wants to exit
-        if user_input.lower() in ["exit", "quit"]:
-            print("Ending conversation. Goodbye!")
-            break
+    #     # Check if user wants to exit
+    #     if user_input.lower() in ["exit", "quit"]:
+    #         print("Ending conversation. Goodbye!")
+    #         break
 
-        # Update interaction history with the user's query
-        add_user_query_to_history(
-            session_service, APP_NAME, USER_ID, SESSION_ID, user_input
-        )
+    #     # Update interaction history with the user's query
+    #     add_user_query_to_history(
+    #         session_service, APP_NAME, USER_ID, SESSION_ID, user_input
+    #     )
 
-        # Process the user query through the agent
-        await call_agent_async(runner, USER_ID, SESSION_ID, user_input)
+    #     # Process the user query through the agent
+    #     await call_agent_async(runner, USER_ID, SESSION_ID, user_input)
 
-    # ===== PART 6: State Examination =====
-    # Show final session state
-    final_session = session_service.get_session(
+    try:
+        while True:
+            user_input = input("You: ").strip()
+            if user_input.lower() in {"exit", "quit"}:
+                print("Ending conversation. Goodbye!")
+                break
+
+            # If this helper touches sessions, it should be async — await it.
+            await add_user_query_to_history(
+                session_service, APP_NAME, USER_ID, SESSION_ID, user_input
+            )       
+
+            # Process the user query through the agent (AWAIT)
+            await call_agent_async(
+                runner, USER_ID, SESSION_ID, user_input,
+                # pass-throughs in case your util uses them
+                app_name=APP_NAME, session_service=session_service
+            )
+    except KeyboardInterrupt:
+        print("\nInterrupted. Goodbye!")
+
+    # ===== PART 6: State Examination (AWAIT!) =====
+    final_session = await session_service.get_session(
         app_name=APP_NAME, user_id=USER_ID, session_id=SESSION_ID
     )
     print("\nFinal Session State:")
-    for key, value in final_session.state.items():
+    for key, value in (final_session.state or {}).items():
         print(f"{key}: {value}")
+
+    # # ===== PART 6: State Examination =====
+    # # Show final session state
+    # final_session = session_service.get_session(
+    #     app_name=APP_NAME, user_id=USER_ID, session_id=SESSION_ID
+    # )
+    # print("\nFinal Session State:")
+    # for key, value in final_session.state.items():
+    #     print(f"{key}: {value}")
 
 
 def main():

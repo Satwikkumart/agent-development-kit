@@ -29,98 +29,307 @@ class Colors:
     BG_CYAN = "\033[46m"
     BG_WHITE = "\033[47m"
 
-def update_interaction_history(session_service, app_name, user_id, session_id, entry):
-    """Add an entry to the interaction history in state.
+# def update_interaction_history(session_service, app_name, user_id, session_id, entry):
+#     """Add an entry to the interaction history in state.
 
-    Args:
-        session_service: The session service instance
-        app_name: The application name
-        user_id: The user ID
-        session_id: The session ID
-        entry: A dictionary containing the interaction data
-            - requires 'action' key (e.g., 'user_query', 'agent_response')
-            - other keys are flexible depending on the action type
+#     Args:
+#         session_service: The session service instance
+#         app_name: The application name
+#         user_id: The user ID
+#         session_id: The session ID
+#         entry: A dictionary containing the interaction data
+#             - requires 'action' key (e.g., 'user_query', 'agent_response')
+#             - other keys are flexible depending on the action type
+#     """
+#     try:
+#         # Get current session
+#         session = session_service.get_session(
+#             app_name=app_name, user_id=user_id, session_id=session_id
+#         )
+
+#         # Get current interaction history
+#         interaction_history = session.state.get("interaction_history", [])
+
+#         # Add timestamp if not already present
+#         if "timestamp" not in entry:
+#             entry["timestamp"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+#         # Add the entry to interaction history
+#         interaction_history.append(entry)
+
+#         # Create updated state
+#         updated_state = session.state.copy()
+#         updated_state["interaction_history"] = interaction_history
+
+#         # Create a new session with updated state
+#         session_service.create_session(
+#             app_name=app_name,
+#             user_id=user_id,
+#             session_id=session_id,
+#             state=updated_state,
+#         )
+#     except Exception as e:
+#         print(f"Error updating interaction history: {e}")
+
+
+# def add_user_query_to_history(session_service, app_name, user_id, session_id, query):
+#     """Add a user query to the interaction history."""
+#     update_interaction_history(
+#         session_service,
+#         app_name,
+#         user_id,
+#         session_id,
+#         {
+#             "action": "user_query",
+#             "query": query,
+#         },
+#     )
+
+
+# def add_agent_response_to_history(
+#     session_service, app_name, user_id, session_id, agent_name, response
+# ):
+#     """Add an agent response to the interaction history."""
+#     update_interaction_history(
+#         session_service,
+#         app_name,
+#         user_id,
+#         session_id,
+#         {
+#             "action": "agent_response",
+#             "agent": agent_name,
+#             "response": response,
+#         },
+#     )
+
+
+# def display_state(
+#     session_service, app_name, user_id, session_id, label="Current State"
+# ):
+#     """Display the current session state in a formatted way."""
+#     try:
+#         session = session_service.get_session(
+#             app_name=app_name, user_id=user_id, session_id=session_id
+#         )
+
+#         # Format the output with clear sections
+#         print(f"\n{'-' * 10} {label} {'-' * 10}")
+
+#         # Handle the user name
+#         user_name = session.state.get("user_name", "Unknown")
+#         print(f"👤 User: {user_name}")
+
+#         # Handle purchased courses
+#         purchased_courses = session.state.get("purchased_courses", [])
+#         if purchased_courses and any(purchased_courses):
+#             print("📚 Courses:")
+#             for course in purchased_courses:
+#                 if isinstance(course, dict):
+#                     course_id = course.get("id", "Unknown")
+#                     purchase_date = course.get("purchase_date", "Unknown date")
+#                     print(f"  - {course_id} (purchased on {purchase_date})")
+#                 elif course:  # Handle string format for backward compatibility
+#                     print(f"  - {course}")
+#         else:
+#             print("📚 Courses: None")
+
+#         # Handle interaction history in a more readable way
+#         interaction_history = session.state.get("interaction_history", [])
+#         if interaction_history:
+#             print("📝 Interaction History:")
+#             for idx, interaction in enumerate(interaction_history, 1):
+#                 # Pretty format dict entries, or just show strings
+#                 if isinstance(interaction, dict):
+#                     action = interaction.get("action", "interaction")
+#                     timestamp = interaction.get("timestamp", "unknown time")
+
+#                     if action == "user_query":
+#                         query = interaction.get("query", "")
+#                         print(f'  {idx}. User query at {timestamp}: "{query}"')
+#                     elif action == "agent_response":
+#                         agent = interaction.get("agent", "unknown")
+#                         response = interaction.get("response", "")
+#                         # Truncate very long responses for display
+#                         if len(response) > 100:
+#                             response = response[:97] + "..."
+#                         print(f'  {idx}. {agent} response at {timestamp}: "{response}"')
+#                     else:
+#                         details = ", ".join(
+#                             f"{k}: {v}"
+#                             for k, v in interaction.items()
+#                             if k not in ["action", "timestamp"]
+#                         )
+#                         print(
+#                             f"  {idx}. {action} at {timestamp}"
+#                             + (f" ({details})" if details else "")
+#                         )
+#                 else:
+#                     print(f"  {idx}. {interaction}")
+#         else:
+#             print("📝 Interaction History: None")
+
+#         # Show any additional state keys that might exist
+#         other_keys = [
+#             k
+#             for k in session.state.keys()
+#             if k not in ["user_name", "purchased_courses", "interaction_history"]
+#         ]
+#         if other_keys:
+#             print("🔑 Additional State:")
+#             for key in other_keys:
+#                 print(f"  {key}: {session.state[key]}")
+
+#         print("-" * (22 + len(label)))
+#     except Exception as e:
+#         print(f"Error displaying state: {e}")
+
+
+# async def process_agent_response(event):
+#     """Process and display agent response events."""
+#     print(f"Event ID: {event.id}, Author: {event.author}")
+
+#     # Check for specific parts first
+#     has_specific_part = False
+#     if event.content and event.content.parts:
+#         for part in event.content.parts:
+#             if hasattr(part, "text") and part.text and not part.text.isspace():
+#                 print(f"  Text: '{part.text.strip()}'")
+
+#     # Check for final response after specific parts
+#     final_response = None
+#     if not has_specific_part and event.is_final_response():
+#         if (
+#             event.content
+#             and event.content.parts
+#             and hasattr(event.content.parts[0], "text")
+#             and event.content.parts[0].text
+#         ):
+#             final_response = event.content.parts[0].text.strip()
+#             # Use colors and formatting to make the final response stand out
+#             print(
+#                 f"\n{Colors.BG_BLUE}{Colors.WHITE}{Colors.BOLD}╔══ AGENT RESPONSE ═════════════════════════════════════════{Colors.RESET}"
+#             )
+#             print(f"{Colors.CYAN}{Colors.BOLD}{final_response}{Colors.RESET}")
+#             print(
+#                 f"{Colors.BG_BLUE}{Colors.WHITE}{Colors.BOLD}╚═════════════════════════════════════════════════════════════{Colors.RESET}\n"
+#             )
+#         else:
+#             print(
+#                 f"\n{Colors.BG_RED}{Colors.WHITE}{Colors.BOLD}==> Final Agent Response: [No text content in final event]{Colors.RESET}\n"
+#             )
+
+#     return final_response
+
+
+# async def call_agent_async(runner, user_id, session_id, query):
+#     """Call the agent asynchronously with the user's query."""
+#     content = types.Content(role="user", parts=[types.Part(text=query)])
+#     print(
+#         f"\n{Colors.BG_GREEN}{Colors.BLACK}{Colors.BOLD}--- Running Query: {query} ---{Colors.RESET}"
+#     )
+#     final_response_text = None
+#     agent_name = None
+
+#     # Display state before processing the message
+#     display_state(
+#         runner.session_service,
+#         runner.app_name,
+#         user_id,
+#         session_id,
+#         "State BEFORE processing",
+#     )
+
+#     try:
+#         async for event in runner.run_async(
+#             user_id=user_id, session_id=session_id, new_message=content
+#         ):
+#             # Capture the agent name from the event if available
+#             if event.author:
+#                 agent_name = event.author
+
+#             response = await process_agent_response(event)
+#             if response:
+#                 final_response_text = response
+#     except Exception as e:
+#         print(f"{Colors.BG_RED}{Colors.WHITE}ERROR during agent run: {e}{Colors.RESET}")
+
+#     # Add the agent response to interaction history if we got a final response
+#     if final_response_text and agent_name:
+#         add_agent_response_to_history(
+#             runner.session_service,
+#             runner.app_name,
+#             user_id,
+#             session_id,
+#             agent_name,
+#             final_response_text,
+#         )
+
+#     # Display state after processing the message
+#     display_state(
+#         runner.session_service,
+#         runner.app_name,
+#         user_id,
+#         session_id,
+#         "State AFTER processing",
+#     )
+
+#     print(f"{Colors.YELLOW}{'-' * 30}{Colors.RESET}")
+#     return final_response_text
+
+
+async def update_interaction_history(session_service, app_name, user_id, session_id, entry: dict):
+    """
+    Append an entry to session.state['interaction_history'] asynchronously.
+    Entry must include 'action' (e.g., 'user_query' or 'agent_response').
     """
     try:
-        # Get current session
-        session = session_service.get_session(
+        sess = await session_service.get_session(
             app_name=app_name, user_id=user_id, session_id=session_id
         )
+        state = dict(sess.state or {})
+        history = list(state.get("interaction_history", []))
 
-        # Get current interaction history
-        interaction_history = session.state.get("interaction_history", [])
-
-        # Add timestamp if not already present
         if "timestamp" not in entry:
             entry["timestamp"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-        # Add the entry to interaction history
-        interaction_history.append(entry)
+        history.append(entry)
+        state["interaction_history"] = history
 
-        # Create updated state
-        updated_state = session.state.copy()
-        updated_state["interaction_history"] = interaction_history
-
-        # Create a new session with updated state
-        session_service.create_session(
+        # ✅ update existing session state (do NOT create a new session)
+        await session_service.update_session_state(
             app_name=app_name,
             user_id=user_id,
             session_id=session_id,
-            state=updated_state,
+            state=state,
         )
     except Exception as e:
         print(f"Error updating interaction history: {e}")
 
-
-def add_user_query_to_history(session_service, app_name, user_id, session_id, query):
-    """Add a user query to the interaction history."""
-    update_interaction_history(
-        session_service,
-        app_name,
-        user_id,
-        session_id,
-        {
-            "action": "user_query",
-            "query": query,
-        },
+async def add_user_query_to_history(session_service, app_name, user_id, session_id, query: str):
+    await update_interaction_history(
+        session_service, app_name, user_id, session_id,
+        {"action": "user_query", "query": query}
     )
 
-
-def add_agent_response_to_history(
-    session_service, app_name, user_id, session_id, agent_name, response
-):
-    """Add an agent response to the interaction history."""
-    update_interaction_history(
-        session_service,
-        app_name,
-        user_id,
-        session_id,
-        {
-            "action": "agent_response",
-            "agent": agent_name,
-            "response": response,
-        },
+async def add_agent_response_to_history(session_service, app_name, user_id, session_id, agent_name, response):
+    await update_interaction_history(
+        session_service, app_name, user_id, session_id,
+        {"action": "agent_response", "agent": agent_name, "response": response}
     )
 
-
-def display_state(
-    session_service, app_name, user_id, session_id, label="Current State"
-):
-    """Display the current session state in a formatted way."""
+async def display_state(session_service, app_name, user_id, session_id, label="Current State"):
+    """Pretty-print the current session state (awaits get_session)."""
     try:
-        session = session_service.get_session(
+        session = await session_service.get_session(
             app_name=app_name, user_id=user_id, session_id=session_id
         )
 
-        # Format the output with clear sections
         print(f"\n{'-' * 10} {label} {'-' * 10}")
 
-        # Handle the user name
-        user_name = session.state.get("user_name", "Unknown")
+        user_name = (session.state or {}).get("user_name", "Unknown")
         print(f"👤 User: {user_name}")
 
-        # Handle purchased courses
-        purchased_courses = session.state.get("purchased_courses", [])
+        purchased_courses = (session.state or {}).get("purchased_courses", [])
         if purchased_courses and any(purchased_courses):
             print("📚 Courses:")
             for course in purchased_courses:
@@ -128,17 +337,15 @@ def display_state(
                     course_id = course.get("id", "Unknown")
                     purchase_date = course.get("purchase_date", "Unknown date")
                     print(f"  - {course_id} (purchased on {purchase_date})")
-                elif course:  # Handle string format for backward compatibility
+                elif course:
                     print(f"  - {course}")
         else:
             print("📚 Courses: None")
 
-        # Handle interaction history in a more readable way
-        interaction_history = session.state.get("interaction_history", [])
+        interaction_history = (session.state or {}).get("interaction_history", [])
         if interaction_history:
             print("📝 Interaction History:")
             for idx, interaction in enumerate(interaction_history, 1):
-                # Pretty format dict entries, or just show strings
                 if isinstance(interaction, dict):
                     action = interaction.get("action", "interaction")
                     timestamp = interaction.get("timestamp", "unknown time")
@@ -149,129 +356,99 @@ def display_state(
                     elif action == "agent_response":
                         agent = interaction.get("agent", "unknown")
                         response = interaction.get("response", "")
-                        # Truncate very long responses for display
                         if len(response) > 100:
                             response = response[:97] + "..."
                         print(f'  {idx}. {agent} response at {timestamp}: "{response}"')
                     else:
                         details = ", ".join(
-                            f"{k}: {v}"
-                            for k, v in interaction.items()
+                            f"{k}: {v}" for k, v in interaction.items()
                             if k not in ["action", "timestamp"]
                         )
-                        print(
-                            f"  {idx}. {action} at {timestamp}"
-                            + (f" ({details})" if details else "")
-                        )
+                        print(f"  {idx}. {action} at {timestamp}" + (f" ({details})" if details else ""))
                 else:
                     print(f"  {idx}. {interaction}")
         else:
             print("📝 Interaction History: None")
 
-        # Show any additional state keys that might exist
         other_keys = [
-            k
-            for k in session.state.keys()
+            k for k in (session.state or {}).keys()
             if k not in ["user_name", "purchased_courses", "interaction_history"]
         ]
         if other_keys:
             print("🔑 Additional State:")
             for key in other_keys:
-                print(f"  {key}: {session.state[key]}")
+                print(f"  {key}: {(session.state or {}).get(key)}")
 
         print("-" * (22 + len(label)))
     except Exception as e:
         print(f"Error displaying state: {e}")
 
+# ----------------- EVENT/AGENT RUN HELPERS -----------------
 
 async def process_agent_response(event):
     """Process and display agent response events."""
     print(f"Event ID: {event.id}, Author: {event.author}")
 
-    # Check for specific parts first
-    has_specific_part = False
     if event.content and event.content.parts:
         for part in event.content.parts:
             if hasattr(part, "text") and part.text and not part.text.isspace():
                 print(f"  Text: '{part.text.strip()}'")
 
-    # Check for final response after specific parts
     final_response = None
-    if not has_specific_part and event.is_final_response():
-        if (
-            event.content
-            and event.content.parts
-            and hasattr(event.content.parts[0], "text")
-            and event.content.parts[0].text
-        ):
+    if event.is_final_response():
+        if event.content and event.content.parts and hasattr(event.content.parts[0], "text") and event.content.parts[0].text:
             final_response = event.content.parts[0].text.strip()
-            # Use colors and formatting to make the final response stand out
-            print(
-                f"\n{Colors.BG_BLUE}{Colors.WHITE}{Colors.BOLD}╔══ AGENT RESPONSE ═════════════════════════════════════════{Colors.RESET}"
-            )
+            print(f"\n{Colors.BG_BLUE}{Colors.WHITE}{Colors.BOLD}╔══ AGENT RESPONSE ═════════════════════════════════════════{Colors.RESET}")
             print(f"{Colors.CYAN}{Colors.BOLD}{final_response}{Colors.RESET}")
-            print(
-                f"{Colors.BG_BLUE}{Colors.WHITE}{Colors.BOLD}╚═════════════════════════════════════════════════════════════{Colors.RESET}\n"
-            )
+            print(f"{Colors.BG_BLUE}{Colors.WHITE}{Colors.BOLD}╚═════════════════════════════════════════════════════════════{Colors.RESET}\n")
         else:
-            print(
-                f"\n{Colors.BG_RED}{Colors.WHITE}{Colors.BOLD}==> Final Agent Response: [No text content in final event]{Colors.RESET}\n"
-            )
-
+            print(f"\n{Colors.BG_RED}{Colors.WHITE}{Colors.BOLD}==> Final Agent Response: [No text content in final event]{Colors.RESET}\n")
     return final_response
 
-
-async def call_agent_async(runner, user_id, session_id, query):
+async def call_agent_async(
+    runner,
+    user_id,
+    session_id,
+    query,
+    *,
+    app_name=None,
+    session_service=None,
+):
     """Call the agent asynchronously with the user's query."""
+    # Prefer explicit args; fall back to runner fields
+    service = session_service or getattr(runner, "session_service", None)
+    name = app_name or getattr(runner, "app_name", "App")
+    if service is None:
+        raise RuntimeError("No session_service provided and runner.session_service is missing.")
+
     content = types.Content(role="user", parts=[types.Part(text=query)])
-    print(
-        f"\n{Colors.BG_GREEN}{Colors.BLACK}{Colors.BOLD}--- Running Query: {query} ---{Colors.RESET}"
-    )
+    print(f"\n{Colors.BG_GREEN}{Colors.BLACK}{Colors.BOLD}--- Running Query: {query} ---{Colors.RESET}")
+
+    # BEFORE
+    await display_state(service, name, user_id, session_id, "State BEFORE processing")
+
     final_response_text = None
-    agent_name = None
-
-    # Display state before processing the message
-    display_state(
-        runner.session_service,
-        runner.app_name,
-        user_id,
-        session_id,
-        "State BEFORE processing",
-    )
-
+    author = None
     try:
         async for event in runner.run_async(
-            user_id=user_id, session_id=session_id, new_message=content
+            user_id=user_id,
+            session_id=session_id,
+            new_message=content,
         ):
-            # Capture the agent name from the event if available
             if event.author:
-                agent_name = event.author
-
+                author = event.author
             response = await process_agent_response(event)
             if response:
                 final_response_text = response
     except Exception as e:
         print(f"{Colors.BG_RED}{Colors.WHITE}ERROR during agent run: {e}{Colors.RESET}")
 
-    # Add the agent response to interaction history if we got a final response
-    if final_response_text and agent_name:
-        add_agent_response_to_history(
-            runner.session_service,
-            runner.app_name,
-            user_id,
-            session_id,
-            agent_name,
-            final_response_text,
-        )
+    # Save response to history if present
+    if final_response_text and author:
+        await add_agent_response_to_history(service, name, user_id, session_id, author, final_response_text)
 
-    # Display state after processing the message
-    display_state(
-        runner.session_service,
-        runner.app_name,
-        user_id,
-        session_id,
-        "State AFTER processing",
-    )
+    # AFTER
+    await display_state(service, name, user_id, session_id, "State AFTER processing")
 
     print(f"{Colors.YELLOW}{'-' * 30}{Colors.RESET}")
     return final_response_text
