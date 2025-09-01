@@ -275,7 +275,36 @@ class Colors:
 
 #     print(f"{Colors.YELLOW}{'-' * 30}{Colors.RESET}")
 #     return final_response_text
+async def add_purchased_course(session_service, app_name, user_id, session_id, course_id: str):
+            """Append a purchased course to state['purchased_courses'] (with de-dupe)."""
+            try:
+                sess = await session_service.get_session(
+                    app_name=app_name, user_id=user_id, session_id=session_id
+                )
+                state = dict(sess.state or {})
+                courses = list(state.get("purchased_courses", []))
 
+                # de-dupe by id if entries are dicts
+                already = any(isinstance(c, dict) and c.get("id") == course_id for c in courses)
+                if not already:
+                    from datetime import datetime
+                    courses.append({
+                        "id": course_id,
+                        "purchase_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    })
+                    state["purchased_courses"] = courses
+
+                    if hasattr(session_service, "update_session_state"):
+                        await session_service.update_session_state(
+                            app_name=app_name, user_id=user_id, session_id=session_id, state=state
+                        )
+                    else:
+                        # InMemory fallback: upsert by recreating
+                        await session_service.create_session(
+                            app_name=app_name, user_id=user_id, session_id=session_id, state=state
+                        )
+            except Exception as e:
+                print(f"Error adding purchased course: {e}")
 
 async def update_interaction_history(session_service, app_name, user_id, session_id, entry: dict):
     """
@@ -295,13 +324,16 @@ async def update_interaction_history(session_service, app_name, user_id, session
         history.append(entry)
         state["interaction_history"] = history
 
-        # ✅ update existing session state (do NOT create a new session)
-        await session_service.update_session_state(
-            app_name=app_name,
-            user_id=user_id,
-            session_id=session_id,
-            state=state,
-        )
+        # Prefer update_session_state if it exists; otherwise upsert via create_session
+        if hasattr(session_service, "update_session_state"):
+            await session_service.update_session_state(
+                app_name=app_name, user_id=user_id, session_id=session_id, state=state
+            )
+        else:
+            await session_service.create_session(
+                app_name=app_name, user_id=user_id, session_id=session_id, state=state
+            )
+
     except Exception as e:
         print(f"Error updating interaction history: {e}")
 
@@ -311,7 +343,7 @@ async def add_user_query_to_history(session_service, app_name, user_id, session_
         {"action": "user_query", "query": query}
     )
 
-async def add_agent_response_to_history(session_service, app_name, user_id, session_id, agent_name, response):
+async def add_agent_response_to_history(session_service, app_name, user_id, session_id, agent_name, response: str):
     await update_interaction_history(
         session_service, app_name, user_id, session_id,
         {"action": "agent_response", "agent": agent_name, "response": response}
@@ -341,32 +373,48 @@ async def display_state(session_service, app_name, user_id, session_id, label="C
                     print(f"  - {course}")
         else:
             print("📚 Courses: None")
+        
+
 
         interaction_history = (session.state or {}).get("interaction_history", [])
         if interaction_history:
             print("📝 Interaction History:")
-            for idx, interaction in enumerate(interaction_history, 1):
-                if isinstance(interaction, dict):
-                    action = interaction.get("action", "interaction")
-                    timestamp = interaction.get("timestamp", "unknown time")
+            # for idx, interaction in enumerate(interaction_history, 1):
+            #     if isinstance(interaction, dict):
+            #         action = interaction.get("action", "interaction")
+            #         timestamp = interaction.get("timestamp", "unknown time")
 
+                    # if action == "user_query":
+                    #     query = interaction.get("query", "")
+                    #     print(f'  {idx}. User query at {timestamp}: "{query}"')
+                    # elif action == "agent_response":
+                    #     agent = interaction.get("agent", "unknown")
+                    #     response = interaction.get("response", "")
+                    #     if len(response) > 100:
+                    #         response = response[:97] + "..."
+                    #     print(f'  {idx}. {agent} response at {timestamp}: "{response}"')
+                    # else:
+                    #     details = ", ".join(
+                    #         f"{k}: {v}" for k, v in interaction.items()
+                    #         if k not in ["action", "timestamp"]
+                    #     )
+                    #     print(f"  {idx}. {action} at {timestamp}" + (f" ({details})" if details else ""))
+            for i, inter in enumerate(interaction_history, 1):
+                if isinstance(inter, dict):
+                    action = inter.get("action", "interaction")
+                    ts = inter.get("timestamp", "unknown time")
                     if action == "user_query":
-                        query = interaction.get("query", "")
-                        print(f'  {idx}. User query at {timestamp}: "{query}"')
+                        print(f'  {i}. User query at {ts}: "{inter.get("query","")}"')
                     elif action == "agent_response":
-                        agent = interaction.get("agent", "unknown")
-                        response = interaction.get("response", "")
-                        if len(response) > 100:
-                            response = response[:97] + "..."
-                        print(f'  {idx}. {agent} response at {timestamp}: "{response}"')
+                        resp = inter.get("response", "")
+                        if len(resp) > 100: resp = resp[:97] + "..."
+                        print(f'  {i}. {inter.get("agent","agent")} at {ts}: "{resp}"')
                     else:
-                        details = ", ".join(
-                            f"{k}: {v}" for k, v in interaction.items()
-                            if k not in ["action", "timestamp"]
-                        )
-                        print(f"  {idx}. {action} at {timestamp}" + (f" ({details})" if details else ""))
+                        print(f"  {i}. {action} at {ts}")
                 else:
-                    print(f"  {idx}. {interaction}")
+                    print(f"  {i}. {inter}")
+                    # else:
+                    #     print(f"  {idx}. {interaction}")
         else:
             print("📝 Interaction History: None")
 
@@ -416,8 +464,10 @@ async def call_agent_async(
 ):
     """Call the agent asynchronously with the user's query."""
     # Prefer explicit args; fall back to runner fields
-    service = session_service or getattr(runner, "session_service", None)
-    name = app_name or getattr(runner, "app_name", "App")
+    service = session_service or runner.session_service 
+    """getattr(runner, "session_service", None)"""
+    name = app_name or runner.app_name 
+    """getattr(runner, "app_name", "App")"""
     if service is None:
         raise RuntimeError("No session_service provided and runner.session_service is missing.")
 
@@ -435,6 +485,32 @@ async def call_agent_async(
             session_id=session_id,
             new_message=content,
         ):
+            # --- NEW: detect tool responses and persist purchase ----------------
+            if event.content and event.content.parts:
+                for part in event.content.parts:
+                    if hasattr(part, "tool_response") and part.tool_response:
+                        tool_name = getattr(part.tool_response, "name", None)
+                        tool_output = getattr(part.tool_response, "output", None)
+
+                        if tool_name == "purchase_course":
+                            course_id = None
+                            # Prefer structured payloads
+                            if isinstance(tool_output, dict):
+                                course_id = (
+                                    tool_output.get("course_id")
+                                    or tool_output.get("id")
+                                )
+                            # Fallback: parse from text
+                            if not course_id and isinstance(tool_output, str):
+                                if "AI Marketing Platform" in tool_output:
+                                    course_id = "ai_marketing_platform"
+
+                            if course_id:
+                                await add_purchased_course(
+                                    service, name, user_id, session_id, course_id
+                                )
+            # --------------------------------------------------------------------
+
             if event.author:
                 author = event.author
             response = await process_agent_response(event)
