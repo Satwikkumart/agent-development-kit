@@ -1,3 +1,3 @@
-"""Subagents for the lead qualification pipeline."""
+"""Validator agent for lead qualification."""
 
-from . import recommender, scorer, validator
+from .agent import lead_validator_agent
