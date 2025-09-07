@@ -33,7 +33,7 @@ initial_post_generator = LlmAgent(
        - Parallel agents for concurrent operations
        - Loop agents for iterative refinement
     3. Brief statement about improving AI applications
-    4. Mention/tag of @aiwithbrandon
+    4. Mention/tag of @aiwithvik
     5. Clear call-to-action for connections
     
     ## STYLE REQUIREMENTS
