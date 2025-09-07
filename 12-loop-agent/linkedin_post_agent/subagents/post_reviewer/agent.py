@@ -28,7 +28,7 @@ post_reviewer = LlmAgent(
     
     3. If length check passes, evaluate the post against these criteria:
        - REQUIRED ELEMENTS:
-         1. Mentions @aiwithbrandon
+         1. Mentions @aiwithvik
          2. Lists multiple ADK capabilities (at least 4)
          3. Has a clear call-to-action
          4. Includes practical applications
