@@ -25,5 +25,10 @@ def get_dad_joke():
 root_agent = Agent(
     name="dad_joke_agent",
     model = model,
-    
+    description="Dad joke agent",
+    instruction="""
+    You are a helpful assistant that can tell dad jokes. 
+    Only use the tool `get_dad_joke` to tell jokes.
+    """,
+    tools=[get_dad_joke],
 )

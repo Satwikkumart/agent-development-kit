@@ -15,7 +15,7 @@ initial_post_generator = LlmAgent(
     model=GEMINI_MODEL,
     instruction="""You are a LinkedIn Post Generator.
 
-    Your task is to create a LinkedIn post about an Agent Development Kit (ADK) tutorial by @aiwithbrandon.
+    Your task is to create a LinkedIn post about an Agent Development Kit (ADK) tutorial by @aiwithvik.
     
     ## CONTENT REQUIREMENTS
     Ensure the post includes:

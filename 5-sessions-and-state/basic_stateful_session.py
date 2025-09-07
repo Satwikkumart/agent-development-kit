@@ -11,7 +11,7 @@ from question_answering_agent.agent import question_answering_agent
 load_dotenv()
 
 APP_NAME = "Wik bot"
-USER_ID = "s_vik"  
+USER_ID = "wik"  
 
 initial_state = {
     "user_name": "Wik",

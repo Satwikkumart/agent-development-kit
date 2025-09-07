@@ -2,13 +2,13 @@ from google.adk.agents import Agent
 from google.adk.tools.agent_tool import AgentTool
 
 from .sub_agents.funny_nerd.agent import funny_nerd
-from .sub_agents.news_analyst import news_analyst
+from .sub_agents.news_analyst.agent import news_analyst
 from .sub_agents.stock_analyst.agent import stock_analyst
 from .tools.tools import get_current_time
 
 root_agent = Agent(
     name="manager",
-    model="gemini-2.0.-flash",
+    model="gemini-2.0-flash",
     description="Manager agent",
     instruction="""
     You are a manager agent that is responsible for overseeing the work of other agents.
